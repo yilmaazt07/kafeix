@@ -131,11 +131,19 @@ export function SettingsPage() {
               error={brandError}
             >
               <div className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="h-9 w-9 shrink-0 rounded-lg border border-line"
+                <label
+                  title="Renk seç"
+                  className="relative h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-line"
                   style={{ backgroundColor: normalizedBrand ?? cssVar('--color-accent') }}
-                />
+                >
+                  <input
+                    type="color"
+                    aria-label="Marka rengi seç"
+                    value={normalizedBrand ?? (cssVar('--color-accent') || '#d99a5b')}
+                    onChange={(event) => setPrefs({ ...prefs, brandColor: event.target.value })}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  />
+                </label>
                 <Input
                   value={prefs.brandColor}
                   onChange={(event) => setPrefs({ ...prefs, brandColor: event.target.value })}

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or } from 'drizzle-orm';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import {
@@ -59,7 +59,14 @@ publicRoutes.get(
     const categoryRows = await db
       .select()
       .from(categories)
-      .where(and(eq(categories.businessId, business.id), eq(categories.isActive, true)))
+      .where(
+        and(
+          eq(categories.businessId, business.id),
+          eq(categories.isActive, true),
+          // Şubeye özel kategoriler yalnızca kendi şubesinde, genel kategoriler her yerde görünür.
+          or(isNull(categories.branchId), eq(categories.branchId, table.branchId)),
+        ),
+      )
       .orderBy(asc(categories.sortOrder), asc(categories.name));
 
     const categoryIds = categoryRows.map((category) => category.id);

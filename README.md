@@ -33,7 +33,7 @@ Kafeix; menü, masalar, siparişler, mutfak akışı, personel yetkileri ve rapo
 - **İndirim:** yönetici siparişe tutar bazlı indirim uygular veya kaldırır; toplam sunucuda yeniden hesaplanır ve raporlara yansır.
 - **Mutfak / bar ekranı:** bekleyen siparişler, bekleme süresi, hazırlanıyor ve hazır eylemleri.
 - **Menü yönetimi:** kategori, ürün, fiyat, görsel yükleme, bulunabilirlik durumu.
-- **Şubeler:** işletme altında şube oluşturma, aktif/pasif yönetimi ve panelde şube seçimi.
+- **Şubeler:** işletme altında şube oluşturma, aktif/pasif yönetimi ve panel genelinde şube filtresi; masa, sipariş, mutfak, rapor ve menü görünümü seçili şubeye göre daralır.
 - **Personel ve roller:** sahip/yönetici, personel ve mutfak rolleri; işletme bazlı veri ayrımı.
 - **Raporlar:** tarih aralığına göre ciro, sipariş adedi, en çok satan ürünler ve CSV dışa aktarma.
 - **Ayarlar:** işletme profili, logo, marka rengi, menü görünürlüğü ve sipariş alma açık/kapalı.

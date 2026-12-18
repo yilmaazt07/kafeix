@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, ErrorMessage, Field, Input, Modal, PageHeader, Select, Spinner, Textarea } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
+import { useBranch } from '../lib/branch';
 import { useToast } from '../lib/toast';
 
 interface Category {
@@ -19,10 +20,16 @@ const blank: Form = { name: '', description: '', branchId: '', sortOrder: '0', i
 
 export function CategoriesPage() {
   const [editing, setEditing] = useState<Form | null>(null);
+  const { branchId } = useBranch();
   const queryClient = useQueryClient();
   const { success, error: toastError } = useToast();
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') });
   const branches = useQuery({ queryKey: ['branches'], queryFn: () => api<Branch[]>('/branches') });
+
+  // Seçili şubede geçerli kategoriler: şubeye özel olanlar + tüm şubelerde geçerli olanlar.
+  const visibleCategories = (categories.data ?? []).filter(
+    (category) => !branchId || !category.branchId || category.branchId === branchId,
+  );
 
   const save = useMutation({
     mutationFn: (form: Form) =>
@@ -56,18 +63,18 @@ export function CategoriesPage() {
       <PageHeader
         title="Kategoriler"
         description="Menündeki bölümleri oluştur ve sırala."
-        action={<Button onClick={() => setEditing({ ...blank })}><Plus className="h-4 w-4" aria-hidden="true" /> Kategori ekle</Button>}
+        action={<Button onClick={() => setEditing({ ...blank, branchId })}><Plus className="h-4 w-4" aria-hidden="true" /> Kategori ekle</Button>}
       />
 
       {categories.isLoading ? (
         <Spinner />
       ) : categories.isError ? (
         <ErrorMessage>{errorMessage(categories.error)}</ErrorMessage>
-      ) : (categories.data ?? []).length === 0 ? (
-        <EmptyState title="Kategori yok" description="Ürünlerini gruplamak için ilk kategoriyi ekle." action={<Button onClick={() => setEditing({ ...blank })}>Kategori ekle</Button>} />
+      ) : visibleCategories.length === 0 ? (
+        <EmptyState title="Kategori yok" description="Ürünlerini gruplamak için ilk kategoriyi ekle." action={<Button onClick={() => setEditing({ ...blank, branchId })}>Kategori ekle</Button>} />
       ) : (
         <Card className="divide-y divide-line overflow-hidden">
-          {categories.data?.map((category) => (
+          {visibleCategories.map((category) => (
             <div key={category.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">

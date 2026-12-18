@@ -4,17 +4,19 @@ import { formatMoney, ORDER_LABELS, type OrderDetail } from '@kafeix/shared';
 import { Button, Card, EmptyState, ErrorMessage, PageHeader, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { useBranch } from '../lib/branch';
 import { useToast } from '../lib/toast';
 
 type KitchenOrder = OrderDetail & { elapsedMinutes: number };
 
 export function KitchenPage() {
   const { user } = useAuth();
+  const { branchId } = useBranch();
   const { success, error: toastError } = useToast();
   const queryClient = useQueryClient();
   const orders = useQuery({
-    queryKey: ['kitchen-orders'],
-    queryFn: () => api<KitchenOrder[]>('/kitchen/orders'),
+    queryKey: ['kitchen-orders', branchId],
+    queryFn: () => api<KitchenOrder[]>(`/kitchen/orders${branchId ? `?branchId=${branchId}` : ''}`),
     // SSE canlı akar; bağlantı koparsa yedek yenileme devreye girer.
     refetchInterval: 60_000,
   });

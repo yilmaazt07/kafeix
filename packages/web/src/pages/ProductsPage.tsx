@@ -5,6 +5,7 @@ import { ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, ErrorMessage, Field, Input, Modal, PageHeader, Select, Spinner, Textarea } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { useBranch } from '../lib/branch';
 import { useToast } from '../lib/toast';
 
 interface Variant {
@@ -70,10 +71,23 @@ export function ProductsPage() {
   const [editing, setEditing] = useState<Form | null>(null);
   const [uploading, setUploading] = useState(false);
   const { user } = useAuth();
+  const { branchId } = useBranch();
   const { success, error: toastError } = useToast();
   const queryClient = useQueryClient();
   const products = useQuery({ queryKey: ['products'], queryFn: () => api<Product[]>('/products') });
-  const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Array<{ id: string; name: string }>>('/categories') });
+  const categories = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => api<Array<{ id: string; name: string; branchId: string | null }>>('/categories'),
+  });
+
+  // Seçili şubede geçerli kategoriler: şubeye özel olanlar + tüm şubelerde geçerli olanlar.
+  const branchCategories = (categories.data ?? []).filter(
+    (category) => !branchId || !category.branchId || category.branchId === branchId,
+  );
+  const branchCategoryIds = new Set(branchCategories.map((category) => category.id));
+  const effectiveCategoryFilter = branchCategories.some((category) => category.id === categoryFilter)
+    ? categoryFilter
+    : '';
 
   const uploadImage = async (file: File) => {
     setUploading(true);
@@ -195,7 +209,9 @@ export function ProductsPage() {
     setEditing({ ...editing, addonGroups });
   };
 
-  const rows = (products.data ?? []).filter((product) => !categoryFilter || product.categoryId === categoryFilter);
+  const rows = (products.data ?? [])
+    .filter((product) => !branchId || branchCategoryIds.has(product.categoryId))
+    .filter((product) => !effectiveCategoryFilter || product.categoryId === effectiveCategoryFilter);
 
   return (
     <div>
@@ -204,7 +220,7 @@ export function ProductsPage() {
         description="Menü ürünlerini, fiyatlarını ve varyantlarını yönet."
         action={
           <span data-tour="product-add">
-            <Button onClick={() => setEditing({ ...blank, categoryId: categories.data?.[0]?.id ?? '' })}>
+            <Button onClick={() => setEditing({ ...blank, categoryId: branchCategories[0]?.id ?? '' })}>
               <Plus className="h-4 w-4" aria-hidden="true" /> Ürün ekle
             </Button>
           </span>
@@ -212,9 +228,9 @@ export function ProductsPage() {
       />
 
       <div className="mb-4 max-w-xs">
-        <Select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} aria-label="Kategori filtresi">
+        <Select value={effectiveCategoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} aria-label="Kategori filtresi">
           <option value="">Tüm kategoriler</option>
-          {categories.data?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          {branchCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
         </Select>
       </div>
 
@@ -274,7 +290,7 @@ export function ProductsPage() {
               <Field label="Kategori">
                 <Select value={editing.categoryId} onChange={(event) => setEditing({ ...editing, categoryId: event.target.value })} required>
                   <option value="">Kategori seç</option>
-                  {categories.data?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                  {branchCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
                 </Select>
               </Field>
             </div>

@@ -5,6 +5,7 @@ import { Download } from 'lucide-react';
 import { Button, Card, ErrorMessage, Field, Input, PageHeader, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { useBranch } from '../lib/branch';
 
 function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10);
@@ -12,14 +13,16 @@ function isoDay(date: Date): string {
 
 export function ReportsPage() {
   const { user } = useAuth();
+  const { branchId } = useBranch();
   const today = new Date();
   const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
   const [from, setFrom] = useState(isoDay(monthAgo));
   const [to, setTo] = useState(isoDay(today));
+  const branchParam = branchId ? `&branchId=${branchId}` : '';
 
   const report = useQuery({
-    queryKey: ['reports', from, to],
-    queryFn: () => api<ReportSummary>(`/reports/summary?from=${from}&to=${to}`),
+    queryKey: ['reports', from, to, branchId],
+    queryFn: () => api<ReportSummary>(`/reports/summary?from=${from}&to=${to}${branchParam}`),
   });
 
   const stats = report.data
@@ -56,7 +59,7 @@ export function ReportsPage() {
         title="Raporlar"
         description="Gerçek sipariş kayıtlarından basit özetler."
         action={
-          <Button variant="secondary" onClick={() => { window.location.href = `/api/v1/reports/export.csv?from=${from}&to=${to}`; }}>
+          <Button variant="secondary" onClick={() => { window.location.href = `/api/v1/reports/export.csv?from=${from}&to=${to}${branchParam}`; }}>
             <Download className="h-4 w-4" aria-hidden="true" /> CSV indir
           </Button>
         }

@@ -4,6 +4,7 @@ import { QRCodeCanvas } from 'qrcode.react';
 import { Copy, Download, ExternalLink, QrCode } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, ErrorMessage, PageHeader, Select, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
+import { useBranch } from '../lib/branch';
 import { cssVar } from '../lib/theme';
 import { useToast } from '../lib/toast';
 
@@ -21,8 +22,12 @@ interface Settings {
 
 export function QrMenuPage() {
   const [selectedId, setSelectedId] = useState('');
+  const { branchId } = useBranch();
   const { success, error: toastError } = useToast();
-  const tables = useQuery({ queryKey: ['tables'], queryFn: () => api<TableRow[]>('/tables') });
+  const tables = useQuery({
+    queryKey: ['tables', branchId],
+    queryFn: () => api<TableRow[]>(`/tables${branchId ? `?branchId=${branchId}` : ''}`),
+  });
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('/settings') });
 
   const list = tables.data ?? [];

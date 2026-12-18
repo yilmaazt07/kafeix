@@ -4,6 +4,7 @@ import { QRCodeCanvas } from 'qrcode.react';
 import { Copy, Download, Pencil, Plus } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, ErrorMessage, Field, Input, Modal, PageHeader, Select, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
+import { useBranch } from '../lib/branch';
 import { cssVar } from '../lib/theme';
 import { useToast } from '../lib/toast';
 
@@ -34,11 +35,16 @@ const blank: TableForm = { branchId: '', code: '', name: '', isActive: true };
 
 export function TablesPage() {
   const [editing, setEditing] = useState<TableForm | null>(null);
+  const { branchId } = useBranch();
   const queryClient = useQueryClient();
   const { success, error: toastError } = useToast();
 
-  const tables = useQuery({ queryKey: ['tables'], queryFn: () => api<TableRow[]>('/tables') });
+  const tables = useQuery({
+    queryKey: ['tables', branchId],
+    queryFn: () => api<TableRow[]>(`/tables${branchId ? `?branchId=${branchId}` : ''}`),
+  });
   const branches = useQuery({ queryKey: ['branches'], queryFn: () => api<Branch[]>('/branches') });
+  const defaultBranchId = branchId || branches.data?.[0]?.id || '';
 
   const save = useMutation({
     mutationFn: (form: TableForm) =>
@@ -81,7 +87,7 @@ export function TablesPage() {
         title="Masalar"
         description="Her masaya ayrı QR kodu oluştur; müşteri kodu okutup menüyü açsın."
         action={
-          <Button onClick={() => setEditing({ ...blank, branchId: branches.data?.[0]?.id ?? '' })}>
+          <Button onClick={() => setEditing({ ...blank, branchId: defaultBranchId })}>
             <Plus className="h-4 w-4" aria-hidden="true" /> Masa ekle
           </Button>
         }
@@ -95,7 +101,7 @@ export function TablesPage() {
         <EmptyState
           title="Henüz masa yok"
           description="İlk masanı ekleyerek QR menüyü kullanmaya başlayabilirsin."
-          action={<Button onClick={() => setEditing({ ...blank, branchId: branches.data?.[0]?.id ?? '' })}>Masa ekle</Button>}
+          action={<Button onClick={() => setEditing({ ...blank, branchId: defaultBranchId })}>Masa ekle</Button>}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-tour="tables-grid">
