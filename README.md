@@ -32,6 +32,7 @@ Kafeix; menü, masalar, siparişler, mutfak akışı, personel yetkileri ve rapo
 - **Sipariş zaman çizelgesi:** her siparişin durum geçmişi, kimin değiştirdiği ve notlarıyla birlikte detayda görünür.
 - **İndirim:** yönetici siparişe tutar bazlı indirim uygular veya kaldırır; toplam sunucuda yeniden hesaplanır ve raporlara yansır.
 - **Mutfak / bar ekranı:** bekleyen siparişler, bekleme süresi, hazırlanıyor ve hazır eylemleri.
+- **Kasiyer ekranı:** tezgahta hızlı sipariş alma, açık adisyon takibi, indirim ve nakit/kart/diğer ödeme ile adisyon kapatma.
 - **Menü yönetimi:** kategori, ürün, fiyat, görsel yükleme, bulunabilirlik durumu.
 - **Şubeler:** işletme altında şube oluşturma, aktif/pasif yönetimi ve panel genelinde şube filtresi; masa, sipariş, mutfak, rapor ve menü görünümü seçili şubeye göre daralır.
 - **Personel ve roller:** sahip/yönetici, personel ve mutfak rolleri; işletme bazlı veri ayrımı.
@@ -100,7 +101,7 @@ API taban yolu `/api/v1`'dir. Yanıtlar `{ ok: true, data }` veya `{ ok: false, 
 
 - `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `PATCH /auth/onboarding`
 - `GET|POST /branches`, `/categories`, `/products`, `/tables`
-- `GET|POST /orders`, `GET /orders/:id`, `PATCH /orders/:id/status`, `PATCH /orders/:id/discount`
+- `GET|POST /orders`, `GET /orders/:id`, `PATCH /orders/:id/status`, `PATCH /orders/:id/discount`, `POST /orders/:id/payment`
 - `GET /public/menu/:token`, `POST /public/orders/:token`, `GET /public/orders/:token/:orderId`, `GET /public/orders/:token/:orderId/events`
 - `GET /kitchen/orders`, `PATCH /kitchen/orders/:id/status`, `GET /kitchen/events` (SSE)
 - `GET /reports/summary`, `GET /reports/export.csv`
@@ -120,7 +121,7 @@ API taban yolu `/api/v1`'dir. Yanıtlar `{ ok: true, data }` veya `{ ok: false, 
 
 ## Test durumu
 
-`npm test` ile 24 test çalışır: kayıt/giriş, menü, ürün ve masa oluşturma, QR siparişi, tekrar eden istek koruması, sunucu tarafı fiyat hesaplama, durum geçişleri, durum geçmişi, indirim uygulama/kaldırma, SSE olay akışı, tenant izolasyonu, görsel yükleme ve doğrulama hataları. Testler ayrı `kafeix_test` veritabanında çalışır.
+`npm test` ile 25 test çalışır: kayıt/giriş, menü, ürün ve masa oluşturma, QR siparişi, tekrar eden istek koruması, sunucu tarafı fiyat hesaplama, durum geçişleri, durum geçmişi, indirim uygulama/kaldırma, ödeme alma, SSE olay akışı, tenant izolasyonu, görsel yükleme ve doğrulama hataları. Testler ayrı `kafeix_test` veritabanında çalışır.
 
 `npm run typecheck` ve `npm run build` temiz; bağımlılık taramasında bilinen güvenlik açığı yok.
 

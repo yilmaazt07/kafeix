@@ -24,6 +24,15 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const ORDER_SOURCES = ['qr', 'staff', 'integration'] as const;
 export type OrderSource = (typeof ORDER_SOURCES)[number];
 
+export const PAYMENT_METHODS = ['cash', 'card', 'other'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
+  cash: 'Nakit',
+  card: 'Kart',
+  other: 'Diğer',
+};
+
 export const PRODUCT_AVAILABILITY = ['available', 'sold_out', 'hidden'] as const;
 export type ProductAvailability = (typeof PRODUCT_AVAILABILITY)[number];
 
@@ -259,6 +268,10 @@ export const updateOrderDiscountSchema = z.object({
   discountCents: z.number().int().min(0).max(10_000_000),
 });
 
+export const paymentSchema = z.object({
+  method: z.enum(PAYMENT_METHODS),
+});
+
 export const staffSchema = z.object({
   email: emailSchema,
   name: z.string().trim().min(2).max(120),
@@ -370,6 +383,8 @@ export interface OrderSummary {
   note: string | null;
   totalCents: number;
   itemCount: number;
+  paymentMethod: PaymentMethod | null;
+  paidAt: string | null;
   createdAt: string;
 }
 

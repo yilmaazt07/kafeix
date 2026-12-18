@@ -14,10 +14,12 @@ import {
   BUSINESS_ROLES,
   ORDER_SOURCES,
   ORDER_STATUSES,
+  PAYMENT_METHODS,
   PRODUCT_AVAILABILITY,
   type BusinessRole,
   type OrderSource,
   type OrderStatus,
+  type PaymentMethod,
   type ProductAvailability,
 } from '@kafeix/shared';
 
@@ -193,6 +195,8 @@ export const orders = mysqlTable(
     subtotalCents: int('subtotal_cents').notNull(),
     discountCents: int('discount_cents').notNull().default(0),
     totalCents: int('total_cents').notNull(),
+    paymentMethod: mysqlEnum('payment_method', [...PAYMENT_METHODS]).$type<PaymentMethod>(),
+    paidAt: timestamp('paid_at'),
     customerName: varchar('customer_name', { length: 80 }),
     note: varchar('note', { length: 500 }),
     createdByUserId: char('created_by_user_id', { length: 36 }),

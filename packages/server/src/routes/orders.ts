@@ -5,6 +5,7 @@ import {
   branchQuerySchema,
   createOrderSchema,
   ORDER_STATUSES,
+  paymentSchema,
   updateOrderDiscountSchema,
   updateOrderStatusSchema,
 } from '@kafeix/shared';
@@ -19,6 +20,7 @@ import {
   createOrder,
   getOrderDetail,
   listOrders,
+  payOrder,
   updateOrderDiscount,
   updateOrderStatus,
 } from '../services/orders.js';
@@ -97,6 +99,22 @@ orderRoutes.patch(
     const { discountCents } = req.body as ReturnType<typeof updateOrderDiscountSchema.parse>;
     const updated = await updateOrderDiscount(req.params.id, businessId, discountCents);
     await audit(req, 'discount', 'order', req.params.id, { discountCents });
+    sendOk(res, updated);
+  }),
+);
+
+orderRoutes.post(
+  '/:id/payment',
+  requireAuth,
+  validateBody(paymentSchema),
+  asyncRoute(async (req, res) => {
+    const businessId = requireBusiness(req);
+    if (req.auth?.role === 'kitchen') {
+      throw Errors.forbidden('Mutfak kullanıcısı ödeme alamaz.');
+    }
+    const { method } = req.body as ReturnType<typeof paymentSchema.parse>;
+    const updated = await payOrder(req.params.id, businessId, method, req.auth?.userId ?? null);
+    await audit(req, 'payment', 'order', req.params.id, { method });
     sendOk(res, updated);
   }),
 );

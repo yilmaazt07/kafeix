@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
+  Banknote,
   BarChart3,
   Coffee,
   LayoutDashboard,
@@ -50,6 +51,7 @@ function BrandMark({ logoUrl }: { logoUrl: string | null | undefined }) {
 const allNav = [
   { to: '/', label: 'Genel Bakış', icon: LayoutDashboard, roles: ['owner', 'manager', 'staff'] },
   { to: '/orders', label: 'Siparişler', icon: ReceiptText, roles: ['owner', 'manager', 'staff'] },
+  { to: '/cashier', label: 'Kasiyer', icon: Banknote, roles: ['owner', 'manager', 'staff'] },
   { to: '/kitchen', label: 'Mutfak / Bar', icon: UtensilsCrossed, roles: ['owner', 'manager', 'staff', 'kitchen'] },
   { to: '/tables', label: 'Masalar', icon: Coffee, roles: ['owner', 'manager', 'staff'] },
   { to: '/qr-menu', label: 'QR Menü', icon: QrCode, roles: ['owner', 'manager', 'staff'] },

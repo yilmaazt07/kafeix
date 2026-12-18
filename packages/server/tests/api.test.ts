@@ -380,6 +380,23 @@ describe('Kafeix API', () => {
     }
   });
 
+  it('ödeme alınır, adisyon kapanır ve tekrar ödeme reddedilir', async () => {
+    const paid = await request(app)
+      .post(`/api/v1/orders/${orderId}/payment`)
+      .set('Cookie', ownerCookie)
+      .send({ method: 'cash' });
+    expect(paid.status).toBe(200);
+    expect(paid.body.data.paymentMethod).toBe('cash');
+    expect(paid.body.data.status).toBe('completed');
+    expect(paid.body.data.paidAt).toBeTruthy();
+
+    const again = await request(app)
+      .post(`/api/v1/orders/${orderId}/payment`)
+      .set('Cookie', ownerCookie)
+      .send({ method: 'card' });
+    expect(again.status).toBe(409);
+  });
+
   it('boş sepet reddedilir', async () => {
     const response = await request(app)
       .post(`/api/v1/public/orders/${table.qrToken}`)

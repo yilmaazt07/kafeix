@@ -13,6 +13,7 @@ const DashboardPage = lazy(() =>
   import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })),
 );
 const OrdersPage = lazy(() => import('./pages/OrdersPage').then((module) => ({ default: module.OrdersPage })));
+const CashierPage = lazy(() => import('./pages/CashierPage').then((module) => ({ default: module.CashierPage })));
 const KitchenPage = lazy(() => import('./pages/KitchenPage').then((module) => ({ default: module.KitchenPage })));
 const TablesPage = lazy(() => import('./pages/TablesPage').then((module) => ({ default: module.TablesPage })));
 const QrMenuPage = lazy(() => import('./pages/QrMenuPage').then((module) => ({ default: module.QrMenuPage })));
@@ -76,6 +77,7 @@ export default function App() {
                   <Route path="/setup" element={<SetupPage />} />
                   <Route index element={<DashboardPage />} />
                   <Route path="/orders" element={<OrdersPage />} />
+                  <Route path="/cashier" element={<CashierPage />} />
                   <Route path="/kitchen" element={<KitchenPage />} />
                   <Route path="/tables" element={<TablesPage />} />
                   <Route path="/qr-menu" element={<QrMenuPage />} />

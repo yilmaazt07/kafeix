@@ -2,12 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, gte, inArray, lte } from 'drizzle-orm';
 import {
   isAllowedStatusTransition,
+  PAYMENT_LABELS,
   type OrderDetail,
   type OrderHistoryEntry,
   type OrderItemDTO,
   type OrderSource,
   type OrderStatus,
   type OrderSummary,
+  type PaymentMethod,
 } from '@kafeix/shared';
 import { db } from '../db/client.js';
 import { orderItems, orders, orderStatusHistory, tables, users } from '../db/schema.js';
@@ -40,6 +42,8 @@ function toSummary(row: OrderRow, tableCode: string | null): OrderSummary {
     note: row.note,
     totalCents: row.totalCents,
     itemCount: 0,
+    paymentMethod: row.paymentMethod,
+    paidAt: row.paidAt ? row.paidAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -215,6 +219,46 @@ export async function updateOrderDiscount(
     .update(orders)
     .set({ discountCents, totalCents: current.subtotalCents - discountCents })
     .where(eq(orders.id, id));
+
+  return getOrderDetail(id, businessId);
+}
+
+export async function payOrder(
+  id: string,
+  businessId: string,
+  method: PaymentMethod,
+  changedByUserId: string | null,
+): Promise<OrderDetail> {
+  const [current] = await db
+    .select()
+    .from(orders)
+    .where(and(eq(orders.id, id), eq(orders.businessId, businessId)))
+    .limit(1);
+  if (!current) throw Errors.notFound('Sipariş bulunamadı.');
+  if (current.status === 'cancelled') {
+    throw Errors.badRequest('İptal edilmiş sipariş için ödeme alınamaz.');
+  }
+  if (current.paidAt) throw Errors.conflict('Bu siparişin ödemesi zaten alındı.');
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(orders)
+      .set({ paymentMethod: method, paidAt: new Date(), status: 'completed' })
+      .where(eq(orders.id, id));
+    if (current.status !== 'completed') {
+      await tx.insert(orderStatusHistory).values({
+        id: randomUUID(),
+        orderId: id,
+        fromStatus: current.status,
+        toStatus: 'completed',
+        changedByUserId,
+        note: `Ödeme alındı: ${PAYMENT_LABELS[method]}`,
+      });
+    }
+  });
+
+  publish(`business:${businessId}`, { type: 'order_status', orderId: id, status: 'completed' });
+  publish(`order:${id}`, { type: 'order_status', orderId: id, status: 'completed' });
 
   return getOrderDetail(id, businessId);
 }

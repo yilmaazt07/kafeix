@@ -7,6 +7,7 @@ import {
   ORDER_LABELS,
   ORDER_STATUSES,
   parsePriceToCents,
+  PAYMENT_LABELS,
   type OrderDetail,
   type OrderStatus,
   type OrderSummary,
@@ -178,6 +179,9 @@ export function OrdersPage() {
               <span>{formatDateTime(detail.data.createdAt, user?.timezone)}</span>
               {detail.data.tableCode && <span>· Masa {detail.data.tableCode}</span>}
               {detail.data.customerName && <span>· {detail.data.customerName}</span>}
+              {detail.data.paidAt && (
+                <Badge tone="success">Ödendi · {PAYMENT_LABELS[detail.data.paymentMethod ?? 'other']}</Badge>
+              )}
             </div>
             <div className="divide-y divide-line rounded-lg border border-line">
               {detail.data.items.map((item) => (
