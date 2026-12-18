@@ -21,6 +21,7 @@ import {
 } from '../db/schema.js';
 import { asyncRoute, Errors, sendOk } from '../http/errors.js';
 import { validateBody } from '../http/validate.js';
+import { openEventStream } from '../services/events.js';
 import { createOrder, getOrderDetail } from '../services/orders.js';
 
 export const publicRoutes = express.Router();
@@ -203,5 +204,15 @@ publicRoutes.get(
       totalCents: order.totalCents,
       createdAt: order.createdAt,
     });
+  }),
+);
+
+publicRoutes.get(
+  '/orders/:token/:orderId/events',
+  asyncRoute(async (req, res) => {
+    const { table, business } = await resolveTable(req.params.token);
+    const order = await getOrderDetail(req.params.orderId, business.id);
+    if (order.tableCode !== table.code) throw Errors.notFound('Sipariş bulunamadı.');
+    openEventStream(req, res, `order:${order.id}`);
   }),
 );

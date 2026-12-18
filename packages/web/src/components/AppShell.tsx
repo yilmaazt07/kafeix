@@ -7,12 +7,14 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   QrCode,
   ReceiptText,
   Settings,
   Store,
+  Sun,
   Users,
   UtensilsCrossed,
   X,
@@ -21,7 +23,7 @@ import type { BusinessRole } from '@kafeix/shared';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useBranch } from '../lib/branch';
-import { useBrandTheme } from '../lib/theme';
+import { applyTheme, getStoredTheme, useBrandTheme, type ThemeMode } from '../lib/theme';
 import { Select } from './ui';
 
 function BrandMark({ logoUrl }: { logoUrl: string | null | undefined }) {
@@ -96,6 +98,7 @@ function NavItems({
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('kafeix_sidebar_collapsed') === 'true');
+  const [theme, setTheme] = useState<ThemeMode>(getStoredTheme);
   const { user, logout } = useAuth();
   const { branchId, setBranchId, branches } = useBranch();
   const navigate = useNavigate();
@@ -119,6 +122,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const onLogout = () => {
     logout();
     navigate('/login', { replace: true });
+  };
+
+  const toggleTheme = () => {
+    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    applyTheme(next);
   };
 
   return (
@@ -243,6 +252,19 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="rounded-md border border-line bg-card px-2 py-1">{roleLabel(role as BusinessRole)}</span>
             <span>{user?.businessName}</span>
           </div>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
+            title={theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
+            className="rounded-md p-2 text-muted hover:bg-surface hover:text-text"
+          >
+            {theme === 'dark' ? (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
         </header>
         <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
       </div>

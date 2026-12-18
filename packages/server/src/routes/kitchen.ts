@@ -5,9 +5,19 @@ import { asyncRoute, Errors, sendOk } from '../http/errors.js';
 import { validateBody, validateQuery } from '../http/validate.js';
 import { assertBranchAccess } from '../services/branches.js';
 import { audit } from '../services/audit.js';
+import { openEventStream } from '../services/events.js';
 import { getOrderDetail, listKitchenOrders, updateOrderStatus } from '../services/orders.js';
 
 export const kitchenRoutes = express.Router();
+
+kitchenRoutes.get(
+  '/events',
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    const businessId = requireBusiness(req);
+    openEventStream(req, res, `business:${businessId}`);
+  }),
+);
 
 kitchenRoutes.get(
   '/orders',

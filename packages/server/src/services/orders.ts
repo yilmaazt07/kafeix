@@ -1,16 +1,18 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, gte, inArray, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lte } from 'drizzle-orm';
 import {
   isAllowedStatusTransition,
   type OrderDetail,
+  type OrderHistoryEntry,
   type OrderItemDTO,
   type OrderSource,
   type OrderStatus,
   type OrderSummary,
 } from '@kafeix/shared';
 import { db } from '../db/client.js';
-import { orderItems, orders, orderStatusHistory, tables } from '../db/schema.js';
+import { orderItems, orders, orderStatusHistory, tables, users } from '../db/schema.js';
 import { Errors } from '../http/errors.js';
+import { publish } from './events.js';
 import { priceItems, type OrderItemInput } from './pricing.js';
 
 export interface CreateOrderInput {
@@ -52,6 +54,23 @@ export async function getOrderDetail(id: string, businessId: string): Promise<Or
   if (!row) throw Errors.notFound('Sipariş bulunamadı.');
 
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, id));
+  const historyRows = await db
+    .select({ entry: orderStatusHistory, changedByName: users.name })
+    .from(orderStatusHistory)
+    .leftJoin(users, eq(orderStatusHistory.changedByUserId, users.id))
+    .where(eq(orderStatusHistory.orderId, id))
+    // Aynı saniyedeki kayıtlarda sıra kararsız kalmasın: durum enum sırası yaşam döngüsünü izler.
+    .orderBy(asc(orderStatusHistory.createdAt), asc(orderStatusHistory.toStatus));
+
+  const history: OrderHistoryEntry[] = historyRows.map(({ entry, changedByName }) => ({
+    id: entry.id,
+    fromStatus: entry.fromStatus,
+    toStatus: entry.toStatus,
+    note: entry.note,
+    changedByName,
+    createdAt: entry.createdAt.toISOString(),
+  }));
+
   const summary = toSummary(row.order, row.tableCode);
   const itemDtos: OrderItemDTO[] = items.map((item) => ({
     id: item.id,
@@ -70,6 +89,7 @@ export async function getOrderDetail(id: string, businessId: string): Promise<Or
     subtotalCents: row.order.subtotalCents,
     discountCents: row.order.discountCents,
     items: itemDtos,
+    history,
   };
 }
 
@@ -132,6 +152,9 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderDetail>
     });
   });
 
+  publish(`business:${input.businessId}`, { type: 'order_created', orderId: id });
+  publish(`order:${id}`, { type: 'order_status', orderId: id, status: 'new' });
+
   return getOrderDetail(id, input.businessId);
 }
 
@@ -163,6 +186,35 @@ export async function updateOrderStatus(
       note: note ?? null,
     });
   });
+
+  publish(`business:${businessId}`, { type: 'order_status', orderId: id, status: to });
+  publish(`order:${id}`, { type: 'order_status', orderId: id, status: to });
+
+  return getOrderDetail(id, businessId);
+}
+
+export async function updateOrderDiscount(
+  id: string,
+  businessId: string,
+  discountCents: number,
+): Promise<OrderDetail> {
+  const [current] = await db
+    .select()
+    .from(orders)
+    .where(and(eq(orders.id, id), eq(orders.businessId, businessId)))
+    .limit(1);
+  if (!current) throw Errors.notFound('Sipariş bulunamadı.');
+  if (current.status === 'cancelled') {
+    throw Errors.badRequest('İptal edilmiş siparişe indirim uygulanamaz.');
+  }
+  if (discountCents > current.subtotalCents) {
+    throw Errors.badRequest('İndirim tutarı ara toplamdan büyük olamaz.');
+  }
+
+  await db
+    .update(orders)
+    .set({ discountCents, totalCents: current.subtotalCents - discountCents })
+    .where(eq(orders.id, id));
 
   return getOrderDetail(id, businessId);
 }
@@ -269,6 +321,7 @@ export async function listKitchenOrders(
       subtotalCents: row.order.subtotalCents,
       discountCents: row.order.discountCents,
       items: orderItemsForOrder,
+      history: [],
     };
   });
 }

@@ -255,6 +255,10 @@ export const updateOrderStatusSchema = z.object({
   note: z.string().trim().max(300).optional().nullable(),
 });
 
+export const updateOrderDiscountSchema = z.object({
+  discountCents: z.number().int().min(0).max(10_000_000),
+});
+
 export const staffSchema = z.object({
   email: emailSchema,
   name: z.string().trim().min(2).max(120),
@@ -380,10 +384,20 @@ export interface OrderItemDTO {
   lineTotalCents: number;
 }
 
+export interface OrderHistoryEntry {
+  id: string;
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  note: string | null;
+  changedByName: string | null;
+  createdAt: string;
+}
+
 export interface OrderDetail extends OrderSummary {
   subtotalCents: number;
   discountCents: number;
   items: OrderItemDTO[];
+  history: OrderHistoryEntry[];
 }
 
 export type ReportRow = { label: string; orders: number; totalCents: number };

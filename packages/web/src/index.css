@@ -26,6 +26,24 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* Açık tema: aynı espresso/krem kimliğin gün ışığındaki karşılığı */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-ink: #f4ede2;
+  --color-surface: #fbf6ee;
+  --color-card: #fffdf9;
+  --color-card-hover: #f3e9da;
+  --color-accent: #a9611f;
+  --color-accent-soft: #f2dfc7;
+  --color-on-accent: #fffaf2;
+  --color-text: #2b2118;
+  --color-muted: #7d6c59;
+  --color-line: #e5d8c5;
+  --color-success: #2f7d5d;
+  --color-warning: #a8701a;
+  --color-danger: #b5443a;
+}
+
 * {
   box-sizing: border-box;
 }

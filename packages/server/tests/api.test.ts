@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -296,6 +297,87 @@ describe('Kafeix API', () => {
       .send({ status: 'confirmed' });
     expect(valid.status).toBe(200);
     expect(valid.body.data.status).toBe('confirmed');
+  });
+
+  it('sipariş detayı durum geçmişini döndürür', async () => {
+    const detail = await request(app).get(`/api/v1/orders/${orderId}`).set('Cookie', ownerCookie);
+    expect(detail.status).toBe(200);
+    const history = detail.body.data.history as Array<{
+      fromStatus: string | null;
+      toStatus: string;
+      changedByName: string | null;
+    }>;
+    expect(history.length).toBeGreaterThanOrEqual(2);
+    expect(history[0].fromStatus).toBeNull();
+    expect(history[0].toStatus).toBe('new');
+    expect(history[1].toStatus).toBe('confirmed');
+    expect(history[1].changedByName).toBe('Test Sahip');
+  });
+
+  it('indirim uygulanır, toplam güncellenir ve kaldırılır', async () => {
+    const applied = await request(app)
+      .patch(`/api/v1/orders/${orderId}/discount`)
+      .set('Cookie', ownerCookie)
+      .send({ discountCents: 2000 });
+    expect(applied.status).toBe(200);
+    expect(applied.body.data.discountCents).toBe(2000);
+    expect(applied.body.data.totalCents).toBe(applied.body.data.subtotalCents - 2000);
+
+    const tooMuch = await request(app)
+      .patch(`/api/v1/orders/${orderId}/discount`)
+      .set('Cookie', ownerCookie)
+      .send({ discountCents: 9_999_999 });
+    expect(tooMuch.status).toBe(400);
+
+    const removed = await request(app)
+      .patch(`/api/v1/orders/${orderId}/discount`)
+      .set('Cookie', ownerCookie)
+      .send({ discountCents: 0 });
+    expect(removed.status).toBe(200);
+    expect(removed.body.data.discountCents).toBe(0);
+    expect(removed.body.data.totalCents).toBe(removed.body.data.subtotalCents);
+  });
+
+  it('mutfak SSE akışı canlı sipariş olayı gönderir', async () => {
+    const server = app.listen(0);
+    try {
+      const { port } = server.address() as AddressInfo;
+      const controller = new AbortController();
+      const response = await fetch(`http://127.0.0.1:${port}/api/v1/kitchen/events`, {
+        headers: { Cookie: ownerCookie },
+        signal: controller.signal,
+      });
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toContain('text/event-stream');
+
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      const readUntil = async (needle: string) => {
+        let text = '';
+        for (let attempt = 0; attempt < 5 && !text.includes(needle); attempt += 1) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          text += decoder.decode(chunk.value);
+        }
+        return text;
+      };
+
+      expect(await readUntil('baglanti kuruldu')).toContain('baglanti kuruldu');
+
+      const update = await request(app)
+        .patch(`/api/v1/orders/${orderId}/status`)
+        .set('Cookie', ownerCookie)
+        .send({ status: 'preparing' });
+      expect(update.status).toBe(200);
+
+      const event = await readUntil('"type":"order_status"');
+      expect(event).toContain('"status":"preparing"');
+
+      controller.abort();
+      await reader.cancel().catch(() => undefined);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 
   it('boş sepet reddedilir', async () => {

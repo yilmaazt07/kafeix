@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   formatMoney,
   ORDER_LABELS,
@@ -50,13 +50,24 @@ export function CustomerMenuPage() {
   const [orderNote, setOrderNote] = useState('');
   const [orderId, setOrderId] = useState<string | null>(null);
   const idempotencyKey = useRef(crypto.randomUUID());
+  const queryClient = useQueryClient();
 
   const status = useQuery({
     queryKey: ['public-order-status', token, orderId],
     queryFn: () => api<OrderStatusResponse>(`/public/orders/${token}/${orderId}`),
     enabled: Boolean(orderId),
-    refetchInterval: 10_000,
+    // SSE canlı akar; bağlantı koparsa yedek yenileme devreye girer.
+    refetchInterval: 30_000,
   });
+
+  useEffect(() => {
+    if (!orderId) return;
+    const source = new EventSource(`/api/v1/public/orders/${token}/${orderId}/events`);
+    source.onmessage = () => {
+      queryClient.invalidateQueries({ queryKey: ['public-order-status', token, orderId] });
+    };
+    return () => source.close();
+  }, [orderId, token, queryClient]);
 
   const submit = useMutation({
     mutationFn: () =>
@@ -179,7 +190,7 @@ export function CustomerMenuPage() {
             <CheckCircle2 className="mx-auto h-9 w-9 text-success" aria-hidden="true" />
             <h2 className="mt-3 text-lg font-semibold">Siparişin alındı</h2>
             <p className="mt-1 text-sm text-muted">#{status.data.number} · {ORDER_LABELS[status.data.status]}</p>
-            <p className="mt-1 text-xs text-muted">Durum 10 saniyede bir yenilenir.</p>
+            <p className="mt-1 text-xs text-muted">Durum anlık güncellenir.</p>
             <Button variant="secondary" size="sm" className="mt-4" onClick={() => setOrderId(null)}>Yeni sipariş ver</Button>
           </Card>
         )}

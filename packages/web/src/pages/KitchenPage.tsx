@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatMoney, ORDER_LABELS, type OrderDetail } from '@kafeix/shared';
 import { Button, Card, EmptyState, ErrorMessage, PageHeader, Spinner } from '../components/ui';
@@ -14,8 +15,17 @@ export function KitchenPage() {
   const orders = useQuery({
     queryKey: ['kitchen-orders'],
     queryFn: () => api<KitchenOrder[]>('/kitchen/orders'),
-    refetchInterval: 15_000,
+    // SSE canlı akar; bağlantı koparsa yedek yenileme devreye girer.
+    refetchInterval: 60_000,
   });
+
+  useEffect(() => {
+    const source = new EventSource('/api/v1/kitchen/events');
+    source.onmessage = () => {
+      queryClient.invalidateQueries({ queryKey: ['kitchen-orders'] });
+    };
+    return () => source.close();
+  }, [queryClient]);
 
   const advance = useMutation({
     mutationFn: (input: { id: string; status: 'preparing' | 'ready' }) =>
@@ -30,7 +40,7 @@ export function KitchenPage() {
 
   return (
     <div>
-      <PageHeader title="Mutfak / Bar" description="Bekleyen siparişler 15 saniyede bir yenilenir." />
+      <PageHeader title="Mutfak / Bar" description="Yeni siparişler anında görünür; bağlantı koparsa dakikada bir yenilenir." />
 
       {orders.isLoading ? (
         <Spinner />

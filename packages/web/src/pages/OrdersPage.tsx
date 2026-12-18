@@ -6,6 +6,7 @@ import {
   formatMoney,
   ORDER_LABELS,
   ORDER_STATUSES,
+  parsePriceToCents,
   type OrderDetail,
   type OrderStatus,
   type OrderSummary,
@@ -40,6 +41,7 @@ export function OrdersPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [discountInput, setDiscountInput] = useState('');
   const { user } = useAuth();
   const { branchId } = useBranch();
   const { success, error: toastError } = useToast();
@@ -75,7 +77,34 @@ export function OrdersPage() {
     changeStatus.mutate({ id, status: next });
   };
 
+  const applyDiscount = useMutation({
+    mutationFn: (input: { id: string; discountCents: number }) =>
+      api<OrderDetail>(`/orders/${input.id}/discount`, { method: 'PATCH', body: { discountCents: input.discountCents } }),
+    onSuccess: (updated) => {
+      success(updated.discountCents > 0 ? 'İndirim uygulandı.' : 'İndirim kaldırıldı.');
+      setDiscountInput('');
+      queryClient.setQueryData(['order', updated.id], updated);
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['kitchen-orders'] });
+    },
+    onError: (cause) => toastError(errorMessage(cause)),
+  });
+
+  const submitDiscount = (id: string) => {
+    let discountCents = 0;
+    if (discountInput.trim()) {
+      try {
+        discountCents = parsePriceToCents(discountInput);
+      } catch (cause) {
+        toastError(errorMessage(cause));
+        return;
+      }
+    }
+    applyDiscount.mutate({ id, discountCents });
+  };
+
   const canManage = user?.role === 'owner' || user?.role === 'manager' || user?.role === 'staff';
+  const canDiscount = user?.role === 'owner' || user?.role === 'manager';
 
   return (
     <div>
@@ -121,7 +150,7 @@ export function OrdersPage() {
               </div>
               <p className="text-sm font-semibold tabular-nums text-text">{formatMoney(order.totalCents, user?.currency)}</p>
               <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" variant="secondary" onClick={() => setDetailId(order.id)}>Detay</Button>
+                <Button size="sm" variant="secondary" onClick={() => { setDetailId(order.id); setDiscountInput(''); }}>Detay</Button>
                 {canManage &&
                   (ALLOWED_STATUS_TRANSITIONS[order.status] ?? []).map((next) => (
                     <Button key={next} size="sm" variant={next === 'cancelled' ? 'danger' : 'secondary'} onClick={() => update(order.id, next)}>
@@ -164,11 +193,71 @@ export function OrdersPage() {
                 </div>
               ))}
             </div>
+            {detail.data.history.length > 0 && (
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Sipariş geçmişi</p>
+                <ol className="ml-1.5 flex flex-col gap-3 border-l border-line pl-5">
+                  {detail.data.history.map((entry) => (
+                    <li key={entry.id} className="relative">
+                      <span className="absolute top-1.5 -left-[25px] h-2.5 w-2.5 rounded-full border-2 border-surface bg-accent" aria-hidden="true" />
+                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                        <Badge tone={tone(entry.toStatus)}>{ORDER_LABELS[entry.toStatus]}</Badge>
+                        <span className="text-xs text-muted">{formatDateTime(entry.createdAt, user?.timezone)}</span>
+                        {entry.changedByName && <span className="text-xs text-muted">· {entry.changedByName}</span>}
+                      </div>
+                      {entry.note && <p className="mt-1 text-xs text-muted">{entry.note}</p>}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
             {detail.data.note && <p className="text-sm text-muted">Not: {detail.data.note}</p>}
-            <div className="flex justify-between border-t border-line pt-3 text-sm font-semibold">
-              <span>Toplam</span>
-              <span>{formatMoney(detail.data.totalCents, user?.currency)}</span>
+            <div className="flex flex-col gap-1 border-t border-line pt-3 text-sm">
+              <div className="flex justify-between text-muted">
+                <span>Ara toplam</span>
+                <span>{formatMoney(detail.data.subtotalCents, user?.currency)}</span>
+              </div>
+              {detail.data.discountCents > 0 && (
+                <div className="flex justify-between text-success">
+                  <span>İndirim</span>
+                  <span>-{formatMoney(detail.data.discountCents, user?.currency)}</span>
+                </div>
+              )}
+              <div className="flex justify-between font-semibold">
+                <span>Toplam</span>
+                <span>{formatMoney(detail.data.totalCents, user?.currency)}</span>
+              </div>
             </div>
+            {canDiscount && detail.data.status !== 'cancelled' && (
+              <form
+                className="flex items-end gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (detailId) submitDiscount(detailId);
+                }}
+              >
+                <div className="flex-1">
+                  <Field label="İndirim (₺)">
+                    <Input
+                      inputMode="decimal"
+                      placeholder={detail.data.discountCents > 0 ? formatMoney(detail.data.discountCents, user?.currency) : 'örn. 25'}
+                      value={discountInput}
+                      onChange={(event) => setDiscountInput(event.target.value)}
+                    />
+                  </Field>
+                </div>
+                <Button type="submit" variant="secondary" loading={applyDiscount.isPending}>Uygula</Button>
+                {detail.data.discountCents > 0 && (
+                  <Button
+                    type="button"
+                    variant="danger"
+                    onClick={() => detailId && applyDiscount.mutate({ id: detailId, discountCents: 0 })}
+                  >
+                    Kaldır
+                  </Button>
+                )}
+              </form>
+            )}
           </div>
         ) : (
           <ErrorMessage>{errorMessage(detail.error)}</ErrorMessage>

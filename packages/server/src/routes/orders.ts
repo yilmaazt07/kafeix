@@ -5,11 +5,12 @@ import {
   branchQuerySchema,
   createOrderSchema,
   ORDER_STATUSES,
+  updateOrderDiscountSchema,
   updateOrderStatusSchema,
 } from '@kafeix/shared';
 import { db } from '../db/client.js';
 import { tables } from '../db/schema.js';
-import { requireAuth, requireBusiness } from '../http/auth.js';
+import { requireAuth, requireBusiness, requireManager } from '../http/auth.js';
 import { asyncRoute, Errors, sendOk } from '../http/errors.js';
 import { validateBody, validateQuery } from '../http/validate.js';
 import { assertBranchAccess } from '../services/branches.js';
@@ -18,6 +19,7 @@ import {
   createOrder,
   getOrderDetail,
   listOrders,
+  updateOrderDiscount,
   updateOrderStatus,
 } from '../services/orders.js';
 
@@ -82,6 +84,20 @@ orderRoutes.post(
     });
     await audit(req, 'create', 'order', order.id);
     sendOk(res, order, 201);
+  }),
+);
+
+orderRoutes.patch(
+  '/:id/discount',
+  requireAuth,
+  requireManager,
+  validateBody(updateOrderDiscountSchema),
+  asyncRoute(async (req, res) => {
+    const businessId = requireBusiness(req);
+    const { discountCents } = req.body as ReturnType<typeof updateOrderDiscountSchema.parse>;
+    const updated = await updateOrderDiscount(req.params.id, businessId, discountCents);
+    await audit(req, 'discount', 'order', req.params.id, { discountCents });
+    sendOk(res, updated);
   }),
 );
 

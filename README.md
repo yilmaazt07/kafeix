@@ -28,6 +28,9 @@ Kafeix; menü, masalar, siparişler, mutfak akışı, personel yetkileri ve rapo
 
 - **QR menü:** masa bazlı QR kodları, PNG indirme, kategori/ürün/varyant görünümü, alerjen bilgileri.
 - **Masa ve sipariş akışı:** QR veya personel kaynaklı siparişler, kontrollü durum geçişleri, iptal ve geçmiş kayıtları.
+- **Canlı takip:** mutfak ekranı ve müşteri sipariş durumu SSE ile anında güncellenir; bağlantı koparsa yedek yenileme devreye girer.
+- **Sipariş zaman çizelgesi:** her siparişin durum geçmişi, kimin değiştirdiği ve notlarıyla birlikte detayda görünür.
+- **İndirim:** yönetici siparişe tutar bazlı indirim uygular veya kaldırır; toplam sunucuda yeniden hesaplanır ve raporlara yansır.
 - **Mutfak / bar ekranı:** bekleyen siparişler, bekleme süresi, hazırlanıyor ve hazır eylemleri.
 - **Menü yönetimi:** kategori, ürün, fiyat, görsel yükleme, bulunabilirlik durumu.
 - **Şubeler:** işletme altında şube oluşturma, aktif/pasif yönetimi ve panelde şube seçimi.
@@ -35,7 +38,7 @@ Kafeix; menü, masalar, siparişler, mutfak akışı, personel yetkileri ve rapo
 - **Raporlar:** tarih aralığına göre ciro, sipariş adedi, en çok satan ürünler ve CSV dışa aktarma.
 - **Ayarlar:** işletme profili, logo, marka rengi, menü görünürlüğü ve sipariş alma açık/kapalı.
 - **İlk giriş rehberi:** yeni kullanıcıyı panelin ana bölümlerinden geçiren adım adım yönlendirme.
-- **Tasarım:** espresso tonları, sıcak krem metinler ve kontrollü bakır vurgular; mobil öncelikli, koyu tema.
+- **Tasarım:** espresso tonları, sıcak krem metinler ve kontrollü bakır vurgular; koyu tema varsayılan, açık tema seçilebilir.
 
 Kurulum ve yapılandırma için [KURMA.md](KURMA.md) dosyasına bakın.
 
@@ -97,9 +100,9 @@ API taban yolu `/api/v1`'dir. Yanıtlar `{ ok: true, data }` veya `{ ok: false, 
 
 - `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `PATCH /auth/onboarding`
 - `GET|POST /branches`, `/categories`, `/products`, `/tables`
-- `GET|POST /orders`, `GET /orders/:id`, `PATCH /orders/:id/status`
-- `GET /public/menu/:token`, `POST /public/orders/:token`, `GET /public/orders/:token/:orderId`
-- `GET /kitchen/orders`, `PATCH /kitchen/orders/:id/status`
+- `GET|POST /orders`, `GET /orders/:id`, `PATCH /orders/:id/status`, `PATCH /orders/:id/discount`
+- `GET /public/menu/:token`, `POST /public/orders/:token`, `GET /public/orders/:token/:orderId`, `GET /public/orders/:token/:orderId/events`
+- `GET /kitchen/orders`, `PATCH /kitchen/orders/:id/status`, `GET /kitchen/events` (SSE)
 - `GET /reports/summary`, `GET /reports/export.csv`
 - `GET|PATCH /settings`, `GET|POST|PATCH /staff`
 - `POST /uploads/image` — ürün görseli yükleme
@@ -117,7 +120,7 @@ API taban yolu `/api/v1`'dir. Yanıtlar `{ ok: true, data }` veya `{ ok: false, 
 
 ## Test durumu
 
-`npm test` ile 18 test çalışır: kayıt/giriş, menü, ürün ve masa oluşturma, QR siparişi, tekrar eden istek koruması, sunucu tarafı fiyat hesaplama, durum geçişleri, tenant izolasyonu, görsel yükleme ve doğrulama hataları. Testler ayrı `kafeix_test` veritabanında çalışır.
+`npm test` ile 24 test çalışır: kayıt/giriş, menü, ürün ve masa oluşturma, QR siparişi, tekrar eden istek koruması, sunucu tarafı fiyat hesaplama, durum geçişleri, durum geçmişi, indirim uygulama/kaldırma, SSE olay akışı, tenant izolasyonu, görsel yükleme ve doğrulama hataları. Testler ayrı `kafeix_test` veritabanında çalışır.
 
 `npm run typecheck` ve `npm run build` temiz; bağımlılık taramasında bilinen güvenlik açığı yok.
 
@@ -125,8 +128,8 @@ API taban yolu `/api/v1`'dir. Yanıtlar `{ ok: true, data }` veya `{ ok: false, 
 
 - Şifre sıfırlama, e-posta/SMS bildirimleri, ödeme sağlayıcısı ve abonelik modülü bu sürümde yok.
 - Ek malzeme (addon) ve mutfak istasyonu yönlendirme arayüzü henüz eklenmedi.
-- Gerçek zamanlı güncelleme yerine kontrollü yenileme kullanılıyor (mutfak 15 sn, müşteri sipariş durumu 10 sn).
-- Çevrimdışı çalışma ve şube değiştirme arayüzü bulunmuyor.
+- SSE tek sunucu örneği için süreç içi çalışır; çok örnekli kurulumda paylaşımlı bir pub/sub (ör. Redis) gerekir.
+- Çevrimdışı çalışma desteği bulunmuyor.
 
 ## Katkı
 

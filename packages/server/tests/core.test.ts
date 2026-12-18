@@ -5,6 +5,7 @@ import {
   parsePriceToCents,
   ORDER_STATUSES,
 } from '@kafeix/shared';
+import { publish, subscribe } from '../src/services/events.js';
 
 describe('para biçimi', () => {
   it('fiyat metnini kuruşa çevirir', () => {
@@ -40,5 +41,18 @@ describe('sipariş durum geçişleri', () => {
 
   it('tüm durumlar tanımlı', () => {
     expect(ORDER_STATUSES).toHaveLength(7);
+  });
+});
+
+describe('olay kanalı', () => {
+  it('aboneye yayın yapar, abonelik iptal edilince susar', () => {
+    const received: unknown[] = [];
+    const unsubscribe = subscribe('test:kanal', (data) => received.push(data));
+
+    publish('test:kanal', { type: 'deneme', value: 1 });
+    unsubscribe();
+    publish('test:kanal', { type: 'deneme', value: 2 });
+
+    expect(received).toEqual([{ type: 'deneme', value: 1 }]);
   });
 });
