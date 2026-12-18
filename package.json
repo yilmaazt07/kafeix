@@ -1,0 +1,22 @@
+{
+  "name": "kafeix",
+  "private": true,
+  "version": "1.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @kafeix/server & npm run dev -w @kafeix/web",
+    "dev:server": "npm run dev -w @kafeix/server",
+    "dev:web": "npm run dev -w @kafeix/web",
+    "migrate": "npm run migrate -w @kafeix/server",
+    "seed": "npm run seed -w @kafeix/server",
+    "typecheck": "npm run typecheck -w @kafeix/shared && npm run typecheck -w @kafeix/server && npm run typecheck -w @kafeix/web",
+    "test": "npm run test -w @kafeix/server",
+    "build": "npm run typecheck && npm run build -w @kafeix/web"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
