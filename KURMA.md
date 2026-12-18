@@ -14,7 +14,7 @@ Bu belge Kafeix'i yerel makinede ve sunucuda çalıştırmak için gereken adım
 ## 2. Depoyu alma ve bağımlılıklar
 
 ```bash
-git clone <depo-adresi> kafeix
+git clone https://github.com/yilmaazt07/kafeix.git kafeix
 cd kafeix
 npm install
 ```
