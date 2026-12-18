@@ -20,7 +20,9 @@ import {
 import type { BusinessRole } from '@kafeix/shared';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { useBranch } from '../lib/branch';
 import { useBrandTheme } from '../lib/theme';
+import { Select } from './ui';
 
 function BrandMark({ logoUrl }: { logoUrl: string | null | undefined }) {
   const [failed, setFailed] = useState(false);
@@ -95,6 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('kafeix_sidebar_collapsed') === 'true');
   const { user, logout } = useAuth();
+  const { branchId, setBranchId, branches } = useBranch();
   const navigate = useNavigate();
   const role = user?.role ?? 'staff';
   const settings = useQuery({
@@ -225,6 +228,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
           <p className="truncate text-sm font-medium text-text lg:hidden">{user?.businessName}</p>
+          <Select
+            aria-label="Şube seç"
+            value={branchId}
+            onChange={(event) => setBranchId(event.target.value)}
+            className="ml-auto h-8 w-auto max-w-[150px] py-0 text-xs sm:ml-0"
+          >
+            <option value="">Tüm şubeler</option>
+            {branches.filter((branch) => branch.isActive).map((branch) => (
+              <option key={branch.id} value={branch.id}>{branch.name}</option>
+            ))}
+          </Select>
           <div className="ml-auto hidden items-center gap-2 text-xs text-muted sm:flex">
             <span className="rounded-md border border-line bg-card px-2 py-1">{roleLabel(role as BusinessRole)}</span>
             <span>{user?.businessName}</span>

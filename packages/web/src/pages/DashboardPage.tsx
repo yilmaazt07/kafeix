@@ -10,6 +10,7 @@ import {
 import { Badge, Card, EmptyState, PageHeader, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { useBranch } from '../lib/branch';
 
 interface TableRow {
   id: string;
@@ -28,8 +29,16 @@ function statusTone(status: OrderSummary['status']) {
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const orders = useQuery({ queryKey: ['orders'], queryFn: () => api<OrderSummary[]>('/orders?limit=200') });
-  const tables = useQuery({ queryKey: ['tables'], queryFn: () => api<TableRow[]>('/tables') });
+  const { branchId, branchName } = useBranch();
+  const branchParam = branchId ? `&branchId=${branchId}` : '';
+  const orders = useQuery({
+    queryKey: ['orders', 'dashboard', branchId],
+    queryFn: () => api<OrderSummary[]>(`/orders?limit=200${branchParam}`),
+  });
+  const tables = useQuery({
+    queryKey: ['tables', branchId],
+    queryFn: () => api<TableRow[]>(`/tables${branchId ? `?branchId=${branchId}` : ''}`),
+  });
 
   if (orders.isLoading || tables.isLoading) return <Spinner label="Özet yükleniyor" />;
   if (orders.isError) {
@@ -62,7 +71,7 @@ export function DashboardPage() {
     <div>
       <PageHeader
         title="Genel bakış"
-        description={`${user?.businessName ?? ''} · bugünün özeti`}
+        description={`${user?.businessName ?? ''}${branchName ? ` · ${branchName}` : ''} · bugünün özeti`}
         action={
           <Link to="/qr-menu" data-tour="qr-cta" className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent hover:opacity-90">
             QR menüyü aç <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

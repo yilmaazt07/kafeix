@@ -25,6 +25,7 @@ import {
 } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { useBranch } from '../lib/branch';
 import { useToast } from '../lib/toast';
 
 function tone(status: OrderStatus) {
@@ -40,10 +41,12 @@ export function OrdersPage() {
   const [to, setTo] = useState('');
   const [detailId, setDetailId] = useState<string | null>(null);
   const { user } = useAuth();
+  const { branchId } = useBranch();
   const { success, error: toastError } = useToast();
   const queryClient = useQueryClient();
 
   const params = new URLSearchParams({ limit: '200' });
+  if (branchId) params.set('branchId', branchId);
   if (status) params.set('status', status);
   if (from) params.set('from', from);
   if (to) params.set('to', to);
